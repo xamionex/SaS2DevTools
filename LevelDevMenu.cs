@@ -67,6 +67,9 @@ public class LevelDevMenu : LevelBase
 
     // Keybind capture state. Non-null while waiting for the user to press a key/button to rebind.
     private DevConfigEntry _rebindingConfig;
+
+    // Starts as held, so a button that is still down from opening or rebinding does not switch tabs.
+    private bool _switchHeld = true;
     private Keybind.Capture _rebindCapture;
 
     // Mouse hit-test rects recorded during Draw() and consumed by the next Update().
@@ -176,6 +179,18 @@ public class LevelDevMenu : LevelBase
         // Tab navigation
         if (HasTabs)
         {
+            var bind = SaS2DevTools.Instance.Global.SwitchTabBind;
+            var held = bind.Held(GlobalInputMgr.ks, GetPlayerGamePad());
+            var switched = held && !_switchHeld;
+            _switchHeld = held;
+            if (switched)
+            {
+                _currentTabIndex = (_currentTabIndex + 1) % _tabs.Count;
+                RefreshDisplayedConfigs();
+                PlaySelect();
+                return;
+            }
+
             if (player.keys.keyCatLeft)
             {
                 _currentTabIndex = (_currentTabIndex - 1 + _tabs.Count) % _tabs.Count;
@@ -967,6 +982,7 @@ public class LevelDevMenu : LevelBase
     private void BeginRebind(DevConfigEntry config)
     {
         _rebindingConfig = config;
+        _switchHeld = true;
         _rebindCapture = new Keybind.Capture(GlobalInputMgr.ks, GetPlayerGamePad());
         PlayAccept();
     }
@@ -1101,6 +1117,22 @@ public class LevelDevMenu : LevelBase
             order: order += 1, defaultValue: global.ShowBosses.DefaultValue,
             description: global.ShowBosses.Description.Description);
 
+        AddBool(list, cat, "Show Pickups", () => global.ShowPickups.Value, v => global.ShowPickups.Value = v,
+            order: order += 1, defaultValue: global.ShowPickups.DefaultValue,
+            description: global.ShowPickups.Description.Description);
+        AddBool(list, cat, "Show Smashables", () => global.ShowSmashables.Value, v => global.ShowSmashables.Value = v,
+            order: order += 1, defaultValue: global.ShowSmashables.DefaultValue,
+            description: global.ShowSmashables.Description.Description);
+        AddBool(list, cat, "Show Map Entities", () => global.ShowMapEntities.Value,
+            v => global.ShowMapEntities.Value = v, order: order += 1, defaultValue: global.ShowMapEntities.DefaultValue,
+            description: global.ShowMapEntities.Description.Description);
+        AddBool(list, cat, "Show FPS", () => global.ShowFps.Value, v => global.ShowFps.Value = v,
+            order: order += 1, defaultValue: global.ShowFps.DefaultValue,
+            description: global.ShowFps.Description.Description);
+        AddBool(list, cat, "Monster Info", () => global.MonsterInfo.Value, v => global.MonsterInfo.Value = v,
+            order: order += 1, defaultValue: global.MonsterInfo.DefaultValue,
+            description: global.MonsterInfo.Description.Description);
+
         // Per-monster visibility toggles
         for (var i = 0; i < GlobalSettings.MonsterTypeLabels.Length; i++)
         {
@@ -1136,6 +1168,8 @@ public class LevelDevMenu : LevelBase
             v => SaS2DevTools.RememberLastPosition.Value = v, order: order += 1,
             defaultValue: SaS2DevTools.RememberLastPosition.DefaultValue,
             description: SaS2DevTools.RememberLastPosition.Description.Description);
+        AddKeybind(list, cat, "Switch Tab", global.SwitchTabBind, order += 1,
+            global.SwitchTabBind.Config.Description.Description);
         AddFloat(list, cat = "Appearance", "Menu Scale", () => SaS2DevTools.MenuScale.Value,
             v => SaS2DevTools.MenuScale.Value = v, order: order += 1, defaultValue: SaS2DevTools.MenuScale.DefaultValue,
             description: SaS2DevTools.MenuScale.Description.Description);

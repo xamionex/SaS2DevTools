@@ -312,7 +312,16 @@ public static class CameraPatch
         var global = SaS2DevTools.Instance?.Global;
         if (global == null) return;
         GameState.hideHUD = !global.ShowHud.Value;
-        if (!global.ShowHud.Value || !global.ShowDebugHud.Value) return;
+        GameState.drawFPS = global.ShowFps.Value;
+        if (!global.ShowHud.Value) return;
+        if (global.MonsterInfo.Value && GameState.state == 1)
+        {
+            SpriteTools.BeginAlpha();
+            MonsterInfoOverlay.Draw(ShouldDrawCharacter);
+            SpriteTools.End();
+        }
+
+        if (!global.ShowDebugHud.Value) return;
         SpriteTools.BeginAlpha();
         var y = 300;
         const float scale = 0.45f;

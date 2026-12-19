@@ -55,11 +55,17 @@ public class GlobalSettings
     public readonly ConfigEntry<bool> ShowDebugHud;
     public readonly ConfigEntry<bool> ShowPlayer;
     public readonly ConfigEntry<bool> ShowBosses;
+    public readonly ConfigEntry<bool> ShowPickups;
+    public readonly ConfigEntry<bool> ShowSmashables;
+    public readonly ConfigEntry<bool> ShowMapEntities;
+    public readonly ConfigEntry<bool> ShowFps;
+    public readonly ConfigEntry<bool> MonsterInfo;
 
     // Keybinds (rebindable combos: keyboard modifier+key and/or gamepad modifier+button).
     public readonly Keybind FreecamBind;
     public readonly Keybind ToggleHudBind;
     public readonly Keybind MenuBind;
+    public readonly Keybind SwitchTabBind;
     public readonly Keybind ZoomOutBind;
     public readonly Keybind ZoomInBind;
 
@@ -91,6 +97,17 @@ public class GlobalSettings
         ShowBosses = cfg.Bind(visSection, "ShowBosses", true,
             "Show bosses. Turning it off hides them whatever their entity type is set to.");
 
+        ShowPickups = cfg.Bind(visSection, "ShowPickups", true,
+            "Show items lying on the map. They can still be picked up while hidden.");
+        ShowSmashables = cfg.Bind(visSection, "ShowSmashables", true,
+            "Show breakable objects. They can still be broken while hidden.");
+        ShowMapEntities = cfg.Bind(visSection, "ShowMapEntities", true,
+            "Show map objects such as rotten wood. Their collision stays.");
+        ShowFps = cfg.Bind(visSection, "ShowFPS", false,
+            "Show the game's FPS counter. It is hidden together with the HUD.");
+        MonsterInfo = cfg.Bind(visSection, "MonsterInfo", false,
+            "Show health bars with numbers over players and monsters.");
+
         for (var i = 0; i < MonsterTypeLabels.Length; i++)
             ShowMonsterType[i] = cfg.Bind(visSection, $"Show_{MonsterTypeLabels[i]}", true,
                 $"Show {MonsterTypeLabels[i]} entities.");
@@ -104,6 +121,8 @@ public class GlobalSettings
             "Toggle the HUD. Default keyboard F6, gamepad LS+B."));
         MenuBind = new Keybind(cfg.Bind(keybindSection, "Toggle Dev Menu", "None|F9|0|0",
             "Open or close the Dev Tools menu while playing. Default keyboard F9."));
+        SwitchTabBind = new Keybind(cfg.Bind(keybindSection, "Switch Tab", "None|None|0|0",
+            "Optional key or button combo that switches to the next tab while the Dev Tools menu is open."));
         ZoomOutBind = new Keybind(cfg.Bind(keybindSection, "Zoom Out", "None|F7|-29|-10",
             "Zoom the camera out (non-freecam). Default keyboard F7, gamepad RS+DLeft."));
         ZoomInBind = new Keybind(cfg.Bind(keybindSection, "Zoom In", "None|F8|-29|-11",
