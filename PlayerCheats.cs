@@ -62,4 +62,23 @@ public class PlayerCheats(ConfigFile config, string section)
     public readonly ConfigEntry<float> MovementSpeedMult =
         config.Bind(section, "MovementSpeedMult", 1f,
             "Horizontal movement speed multiplier (1.0 = default). Adjust in Dev Menu only.");
+
+    internal static readonly string[] StatNames =
+        ["Strength", "Dexterity", "Vitality", "Will", "Endurance", "Arcana", "Conviction", "Resolve", "Luck"];
+
+    /// Added to each attribute, in the order of PlayerStats.stat.
+    public readonly ConfigEntry<int>[] StatBonus = BindStats(config, section);
+
+    private static ConfigEntry<int>[] BindStats(ConfigFile config, string section)
+    {
+        var entries = new ConfigEntry<int>[StatNames.Length];
+        for (var i = 0; i < entries.Length; i++)
+        {
+            entries[i] = config.Bind(section, StatNames[i] + "Bonus", 0,
+                "Added to " + StatNames[i] + ". The skill tree of the character stays unchanged.");
+            entries[i].SettingChanged += (_, _) => StatPatch.Changed = true;
+        }
+
+        return entries;
+    }
 }

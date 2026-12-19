@@ -48,6 +48,7 @@ public static class PlayerPatch
         try
         {
             if (PlayerMgr.player == null) return;
+            StatPatch.Refresh();
 
             foreach (var player in PlayerMgr.player)
             {

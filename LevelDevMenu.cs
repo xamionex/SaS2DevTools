@@ -1084,6 +1084,12 @@ public class LevelDevMenu : LevelBase
             c.hp = 9999f;
             c.stamina = 9999f;
         }, order += 1, "Refills health and stamina of this player to 9999.");
+        for (var i = 0; i < cheats.StatBonus.Length; i++)
+        {
+            var bonus = cheats.StatBonus[i];
+            AddInt(list, cat, PlayerCheats.StatNames[i] + " Bonus", () => bonus.Value, v => bonus.Value = v,
+                order: order += 1, defaultValue: bonus.DefaultValue, description: bonus.Description.Description);
+        }
 
         // CAMERA (CamSpeed/CamZoom are runtime values - reset via "Save defaults" action instead)
         AddBool(list, cat = "Camera", "Block Input in Freecam", () => global.BlockInputInFreecam.Value,

@@ -42,7 +42,22 @@ public static class CameraPatch
 
     // Input states
     private static readonly HashSet<Keys> KHeld = [];
-    private static GamePadState _prevGp;
+    private static readonly GamePadState[] PrevPads = new GamePadState[4];
+
+    // The game updates one input profile per player.
+    // Keyboard and each gamepad must still count once per frame, or co-op would double the camera speed.
+    private static bool _keyboardDone;
+    private static readonly bool[] PadDone = new bool[4];
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(GlobalInputMgr), "Update")]
+    private static void GlobalInputUpdatePrefix()
+    {
+        Array.Copy(GlobalInputMgr.gps, PrevPads, PrevPads.Length);
+        Array.Clear(PadDone, 0, PadDone.Length);
+        _keyboardDone = false;
+    }
+
     private static bool KDown(KeyboardState ks, Keys k) => ks.IsKeyDown(k);
 
     private static bool KSingle(KeyboardState ks, Keys k)
@@ -52,8 +67,8 @@ public static class CameraPatch
         return false;
     }
 
-    private static bool GpSingle(GamePadState cur, Func<GamePadState, bool> pressed) =>
-        pressed(cur) && !pressed(_prevGp);
+    private static bool GpSingle(int padIdx, Func<GamePadState, bool> pressed) =>
+        pressed(GlobalInputMgr.gps[padIdx]) && !pressed(PrevPads[padIdx]);
 
     // Per-frame zoom step for the continuous (held) non-freecam zoom binds.
     private const float ZoomStep = 0.015f;
@@ -97,13 +112,11 @@ public static class CameraPatch
         {
             __instance.keysEnable = false;
             ProcessCameraInputs(global, __0);
-            _prevGp = GetGamePadState(__0);
             return false;
         }
 
         __instance.keysEnable = true;
         ProcessCameraInputs(global, __0);
-        _prevGp = GetGamePadState(__0);
         return true;
     }
 
@@ -119,6 +132,10 @@ public static class CameraPatch
         var alt = ks.IsKeyDown(Keys.LeftAlt) || ks.IsKeyDown(Keys.RightAlt);
         var tickCount = Environment.TickCount;
         var gp = GetGamePadState(playerIdx);
+        var useKeyboard = !_keyboardDone;
+        _keyboardDone = true;
+        var usePad = playerIdx is >= 0 and < 4 && !PadDone[playerIdx];
+        if (usePad) PadDone[playerIdx] = true;
 
         // Freecam and HUD toggles are edge-detected (fire once per press).
         var freecamPressed = DevBindPressed(0, global.FreecamBind, ks, gp, playerIdx);
@@ -126,8 +143,8 @@ public static class CameraPatch
         if (DevBindPressed(2, global.MenuBind, ks, gp, playerIdx))
             DevMenuHelper.Toggle();
         // Zoom is continuous (held) for smooth, cooldown-free zooming.
-        var zoomOutHeld = global.ZoomOutBind != null && global.ZoomOutBind.Held(ks, gp);
-        var zoomInHeld = global.ZoomInBind != null && global.ZoomInBind.Held(ks, gp);
+        var zoomOutHeld = ZoomHeld(global.ZoomOutBind);
+        var zoomInHeld = ZoomHeld(global.ZoomInBind);
 
         // Toggle free-cam (default keyboard F5, gamepad RS+LS), or via menu request.
         if ((freecamPressed || global.ActivateFreecam) && tickCount - global.LastActivateTime >= GlobalSettings.ThrottleInterval)
@@ -136,7 +153,7 @@ public static class CameraPatch
             global.LastActivateTime = tickCount;
         }
 
-        if (global.FreeCamActive)
+        if (useKeyboard && global.FreeCamActive)
         {
             // Pan with WASD
             if (KDown(ks, Keys.W)) global.CamOffsetY -= global.CamSpeed;
@@ -188,7 +205,7 @@ public static class CameraPatch
 
         // Controller analog / freecam controls.
         // Discrete toggle combos (freecam, HUD, zoom) are handled by the rebindable binds above and are not duplicated here.
-        if (playerIdx < 0 || !gp.IsConnected) return;
+        if (!usePad || !gp.IsConnected) return;
 
         var rscPressed = gp.Buttons.RightStick == ButtonState.Pressed;
 
@@ -224,12 +241,12 @@ public static class CameraPatch
         if (gp.DPad.Down == ButtonState.Pressed) global.CamOffsetY += panSpeed;
 
         // Camera speed: bumpers
-        if (GpSingle(gp, g => g.Buttons.A == ButtonState.Pressed) && tickCount - global.LastSpeedDownTime >= GlobalSettings.SpeedThrottleInterval) 
+        if (GpSingle(playerIdx, g => g.Buttons.A == ButtonState.Pressed) && tickCount - global.LastSpeedDownTime >= GlobalSettings.SpeedThrottleInterval) 
         {
             global.CamSpeed = Math.Max(1f, global.CamSpeed - 1f);
             global.LastSpeedDownTime = tickCount;
         }
-        if (GpSingle(gp, g => g.Buttons.X == ButtonState.Pressed) && tickCount - global.LastSpeedUpTime >= GlobalSettings.SpeedThrottleInterval) 
+        if (GpSingle(playerIdx, g => g.Buttons.X == ButtonState.Pressed) && tickCount - global.LastSpeedUpTime >= GlobalSettings.SpeedThrottleInterval) 
         {
             global.CamSpeed = Math.Max(1f, global.CamSpeed + 1f);
             global.LastSpeedUpTime = tickCount;
@@ -238,10 +255,14 @@ public static class CameraPatch
         // Camera zoom: triggers
         var zoomDelta = 0f;
         var zoomDeltaMulti = 0.3f;
-        if (GpSingle(gp, g => g.Buttons.Y == ButtonState.Pressed)) zoomDeltaMulti = 0.1f;
+        if (GpSingle(playerIdx, g => g.Buttons.Y == ButtonState.Pressed)) zoomDeltaMulti = 0.1f;
         if (gp.Triggers.Left > 0.3f) zoomDelta -= gp.Triggers.Left * zoomDeltaMulti;
         if (gp.Triggers.Right > 0.3f) zoomDelta += gp.Triggers.Right * zoomDeltaMulti;
         if (zoomDelta != 0f) global.CamZoom = Math.Max(1f, global.CamZoom + zoomDelta);
+        return;
+
+        bool ZoomHeld(Keybind bind) => bind != null &&
+                                       ((useKeyboard && bind.HeldKeyboard(ks)) || (usePad && bind.HeldGamepad(gp)));
     }
 
     // SCROLL OVERRIDE, runs after CamMgr finishes its own scroll update
