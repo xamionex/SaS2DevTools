@@ -14,6 +14,7 @@ public class SaS2DevTools : BasePlugin
     internal static SaS2DevTools Instance;
     internal static ConfigEntry<bool> WrapDown;
     internal static ConfigEntry<bool> WrapUp;
+    internal static ConfigEntry<bool> RememberLastPosition;
     internal static ConfigEntry<float> MenuScale;
     private Harmony _harmony;
     private FileSystemWatcher _configWatcher;
@@ -38,6 +39,8 @@ public class SaS2DevTools : BasePlugin
             "When on, pressing down on the last option wraps around to the top of the menu.");
         WrapUp = Config.Bind("Navigation", "WrapUp", true,
             "When on, pressing up on the first option wraps around to the bottom of the menu.");
+        RememberLastPosition = Config.Bind("Navigation", "RememberLastPosition", true,
+            "When on, reopening the menu restores the last tab and row.");
         MenuScale = Config.Bind("Appearance", "MenuScale", 1.0f,
             "Scales the Dev Tools menu. 1.0 = default size.");
 

@@ -54,10 +54,12 @@ public class GlobalSettings
     public readonly ConfigEntry<bool> ShowHud;
     public readonly ConfigEntry<bool> ShowDebugHud;
     public readonly ConfigEntry<bool> ShowPlayer;
+    public readonly ConfigEntry<bool> ShowBosses;
 
     // Keybinds (rebindable combos: keyboard modifier+key and/or gamepad modifier+button).
     public readonly Keybind FreecamBind;
     public readonly Keybind ToggleHudBind;
+    public readonly Keybind MenuBind;
     public readonly Keybind ZoomOutBind;
     public readonly Keybind ZoomInBind;
 
@@ -86,6 +88,8 @@ public class GlobalSettings
             "Show the in-game Debug HUD.");
         ShowPlayer = cfg.Bind(visSection, "ShowPlayer", true,
             "Show the player character and their shadow.");
+        ShowBosses = cfg.Bind(visSection, "ShowBosses", true,
+            "Show bosses. Turning it off hides them whatever their entity type is set to.");
 
         for (var i = 0; i < MonsterTypeLabels.Length; i++)
             ShowMonsterType[i] = cfg.Bind(visSection, $"Show_{MonsterTypeLabels[i]}", true,
@@ -98,6 +102,8 @@ public class GlobalSettings
             "Toggle free-cam. Default keyboard F5, gamepad RS+LS."));
         ToggleHudBind = new Keybind(cfg.Bind(keybindSection, "Toggle HUD", "None|F6|-28|-15",
             "Toggle the HUD. Default keyboard F6, gamepad LS+B."));
+        MenuBind = new Keybind(cfg.Bind(keybindSection, "Toggle Dev Menu", "None|F9|0|0",
+            "Open or close the Dev Tools menu while playing. Default keyboard F9."));
         ZoomOutBind = new Keybind(cfg.Bind(keybindSection, "Zoom Out", "None|F7|-29|-10",
             "Zoom the camera out (non-freecam). Default keyboard F7, gamepad RS+DLeft."));
         ZoomInBind = new Keybind(cfg.Bind(keybindSection, "Zoom In", "None|F8|-29|-11",

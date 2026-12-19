@@ -25,6 +25,9 @@ public class PlayerCheats(ConfigFile config, string section)
     public readonly ConfigEntry<bool> Unstaggerable =
         config.Bind(section, "Unstaggerable", false,
             "Cannot be staggered or flung by hits.");
+    public readonly ConfigEntry<bool> OneHitKill =
+        config.Bind(section, "OneHitKill", false,
+            "Kill any non-player character with a single damaging hit. This includes bosses, mages and NPCs.");
 
     public readonly ConfigEntry<bool> PlayJumpSnd =
         config.Bind(section, "PlayJumpSound", true,

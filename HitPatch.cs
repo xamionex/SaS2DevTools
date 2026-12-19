@@ -22,6 +22,24 @@ public static class HitPatch
         return cheats != null && check(cheats);
     }
 
+    // One Hit Kill
+    // DealDamage does not know the attacker, so it is remembered for the duration of the hit.
+    private static bool _oneHit;
+
+    [HarmonyPatch(typeof(HitManager), nameof(HitManager.CalculateAndDealDamage))]
+    [HarmonyPrefix]
+    public static void CalculateAndDealDamage_Prefix(Character owner)
+    {
+        _oneHit = owner != null && HasCheat(owner, c => c.OneHitKill.Value);
+    }
+
+    [HarmonyPatch(typeof(HitManager), nameof(HitManager.CalculateAndDealDamage))]
+    [HarmonyFinalizer]
+    public static void CalculateAndDealDamage_Finalizer()
+    {
+        _oneHit = false;
+    }
+
     // Unstaggerable
     // Target overload: ProcessHit(owner, targ, p, traj, bigHit, poiseAtk, block)
     // Zeroing poiseAtk prevents the poise-break branch (fling traj + stagger anim).
@@ -48,6 +66,10 @@ public static class HitPatch
     [HarmonyPrefix]
     public static void DealDamage_Prefix(Character targ, ref float total)
     {
+        // Raising the damage to the remaining HP keeps the game's own death and mage phase handling. Hits without damage stay harmless.
+        if (_oneHit && targ.playerIdx < 0 && total > 0f)
+            total = Math.Max(total, targ.hp);
+
         if (!HasCheat(targ, c => c.Invulnerable.Value)) return;
         total = 0f;
     }

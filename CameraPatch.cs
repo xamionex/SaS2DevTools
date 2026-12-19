@@ -123,6 +123,8 @@ public static class CameraPatch
         // Freecam and HUD toggles are edge-detected (fire once per press).
         var freecamPressed = DevBindPressed(0, global.FreecamBind, ks, gp, playerIdx);
         var hudPressed = DevBindPressed(1, global.ToggleHudBind, ks, gp, playerIdx);
+        if (DevBindPressed(2, global.MenuBind, ks, gp, playerIdx))
+            DevMenuHelper.Toggle();
         // Zoom is continuous (held) for smooth, cooldown-free zooming.
         var zoomOutHeld = global.ZoomOutBind != null && global.ZoomOutBind.Held(ks, gp);
         var zoomInHeld = global.ZoomInBind != null && global.ZoomInBind.Held(ks, gp);
@@ -288,6 +290,7 @@ public static class CameraPatch
         // Monster / NPC / chest etc.
         if (c.monsterIdx <= -1) return true;
         var mDef = MonsterCatalog.monsterDef[c.monsterIdx];
+        if (c.boss && !global.ShowBosses.Value) return false;
         return global.GetTypeVisible(mDef.type);
     }
 

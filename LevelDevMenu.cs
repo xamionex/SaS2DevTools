@@ -29,6 +29,10 @@ public class LevelDevMenu : LevelBase
     private List<string> _tabs;
     private int _currentTabIndex;
 
+    // Kept for the whole session so a newly opened menu starts where the last one was left.
+    private static string _lastTab;
+    private static readonly Dictionary<string, KeyValuePair<int, int>> LastRows = new();
+
     private int _selectedIndex;
     private int _scrollIndex;
     private int _visibleRows = 8;
@@ -105,8 +109,16 @@ public class LevelDevMenu : LevelBase
             .Select(g => g.Key)
             .ToList();
         
-        _currentTabIndex = 0;
+        _currentTabIndex = SaS2DevTools.RememberLastPosition.Value ? Math.Max(0, _tabs.IndexOf(_lastTab)) : 0;
         RefreshDisplayedConfigs();
+    }
+
+    private void RememberPosition()
+    {
+        if (_tabs.Count == 0) return;
+
+        _lastTab = _tabs[_currentTabIndex];
+        LastRows[_lastTab] = new KeyValuePair<int, int>(_selectedIndex, _scrollIndex);
     }
 
     private void RefreshDisplayedConfigs()
@@ -121,6 +133,13 @@ public class LevelDevMenu : LevelBase
         _displayedConfigs = _allConfigs.Where(c => c.ModName == tab).ToList();
         _selectedIndex = 0;
         _scrollIndex = 0;
+        if (SaS2DevTools.RememberLastPosition.Value && LastRows.TryGetValue(tab, out var row) &&
+            row.Key < _displayedConfigs.Count)
+        {
+            _selectedIndex = row.Key;
+            _scrollIndex = row.Value;
+        }
+
         _lastSelectedIndex = -1;
         _edgeNextMs = 0;
         _edgeScrolling = false;
@@ -140,6 +159,9 @@ public class LevelDevMenu : LevelBase
     public override void Update(Character character, float frameTime)
     {
         if (!CanInput()) return;
+
+        // Stored before input is handled, so switching tabs keeps the row of the tab being left.
+        RememberPosition();
 
         // While rebinding, capture the next key press and ignore all other input.
         if (_rebindingConfig != null)
@@ -272,10 +294,20 @@ public class LevelDevMenu : LevelBase
 
         if (player.keys.keyCancel)
         {
-            PlayCancel();
-            Deactivate();
-            player.menu.GetLevelByScreen(_returnScreen).Activate();
+            Close();
         }
+    }
+
+    public bool IsRebinding => _rebindingConfig != null;
+
+    // A negative return screen means the menu was opened straight from gameplay.
+    public void Close()
+    {
+        RememberPosition();
+        PlayCancel();
+        Deactivate();
+        if (_returnScreen >= 0)
+            player.menu.GetLevelByScreen(_returnScreen).Activate();
     }
 
     private static void ModifyValue(DevConfigEntry config, bool increase, bool fast = false)
@@ -998,6 +1030,9 @@ public class LevelDevMenu : LevelBase
         AddBool(list, cat, "Unstaggerable", () => cheats.Unstaggerable.Value, v => cheats.Unstaggerable.Value = v,
             order: order += 1, defaultValue: cheats.Unstaggerable.DefaultValue,
             description: cheats.Unstaggerable.Description.Description);
+        AddBool(list, cat, "One Hit Kill", () => cheats.OneHitKill.Value, v => cheats.OneHitKill.Value = v,
+            order: order += 1, defaultValue: cheats.OneHitKill.DefaultValue,
+            description: cheats.OneHitKill.Description.Description);
         AddBool(list, cat, "Infinite Jumps", () => cheats.InfJumps.Value, v => cheats.InfJumps.Value = v,
             order: order += 1, defaultValue: cheats.InfJumps.DefaultValue,
             description: cheats.InfJumps.Description.Description);
@@ -1062,6 +1097,10 @@ public class LevelDevMenu : LevelBase
             order: order += 1, defaultValue: global.ShowPlayer.DefaultValue,
             description: global.ShowPlayer.Description.Description);
 
+        AddBool(list, cat, "Show Bosses", () => global.ShowBosses.Value, v => global.ShowBosses.Value = v,
+            order: order += 1, defaultValue: global.ShowBosses.DefaultValue,
+            description: global.ShowBosses.Description.Description);
+
         // Per-monster visibility toggles
         for (var i = 0; i < GlobalSettings.MonsterTypeLabels.Length; i++)
         {
@@ -1077,6 +1116,8 @@ public class LevelDevMenu : LevelBase
         // KEYBINDS (keyboard only; controller binds remain fixed)
         AddKeybind(list, cat = "Keybinds", "Toggle Freecam", global.FreecamBind, order += 1,
             global.FreecamBind.Config.Description.Description);
+        AddKeybind(list, cat, "Toggle Dev Menu", global.MenuBind, order += 1,
+            global.MenuBind.Config.Description.Description);
         AddKeybind(list, cat, "Toggle HUD", global.ToggleHudBind, order += 1,
             global.ToggleHudBind.Config.Description.Description);
         AddKeybind(list, cat, "Zoom Out (non-freecam)", global.ZoomOutBind, order += 1,
@@ -1091,6 +1132,10 @@ public class LevelDevMenu : LevelBase
         AddBool(list, cat, "Wrap Around When Going Up", () => SaS2DevTools.WrapUp.Value,
             v => SaS2DevTools.WrapUp.Value = v, order: order += 1, defaultValue: SaS2DevTools.WrapUp.DefaultValue,
             description: SaS2DevTools.WrapUp.Description.Description);
+        AddBool(list, cat, "Remember Last Position", () => SaS2DevTools.RememberLastPosition.Value,
+            v => SaS2DevTools.RememberLastPosition.Value = v, order: order += 1,
+            defaultValue: SaS2DevTools.RememberLastPosition.DefaultValue,
+            description: SaS2DevTools.RememberLastPosition.Description.Description);
         AddFloat(list, cat = "Appearance", "Menu Scale", () => SaS2DevTools.MenuScale.Value,
             v => SaS2DevTools.MenuScale.Value = v, order: order += 1, defaultValue: SaS2DevTools.MenuScale.DefaultValue,
             description: SaS2DevTools.MenuScale.Description.Description);
