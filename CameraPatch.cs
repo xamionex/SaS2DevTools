@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Reflection;
 using Bestiary.monsters;
 using Common;
@@ -41,7 +40,6 @@ public static class CameraPatch
     }
 
     // Input states
-    private static readonly HashSet<Keys> KHeld = [];
     private static readonly GamePadState[] PrevPads = new GamePadState[4];
 
     // The game updates one input profile per player.
@@ -59,13 +57,6 @@ public static class CameraPatch
     }
 
     private static bool KDown(KeyboardState ks, Keys k) => ks.IsKeyDown(k);
-
-    private static bool KSingle(KeyboardState ks, Keys k)
-    {
-        if (ks.IsKeyDown(k)) return KHeld.Add(k);
-        KHeld.Remove(k);
-        return false;
-    }
 
     private static bool GpSingle(int padIdx, Func<GamePadState, bool> pressed) =>
         pressed(GlobalInputMgr.gps[padIdx]) && !pressed(PrevPads[padIdx]);
@@ -196,12 +187,6 @@ public static class CameraPatch
             global.CamZoomNonFreecam.Value = Math.Max(0.5f, global.CamZoomNonFreecam.Value - ZoomStep);
         if (zoomInHeld)
             global.CamZoomNonFreecam.Value += ZoomStep;
-
-        // Monster-type visibility toggles
-        var monsterKeys = new[] { Keys.D0, Keys.D1, Keys.D2, Keys.D3, Keys.D4, Keys.D5, Keys.D6, Keys.D7 };
-        for (var i = 0; i < monsterKeys.Length; i++)
-            if (KSingle(ks, monsterKeys[i]))
-                global.ShowMonsterType[i].Value = !global.ShowMonsterType[i].Value;
 
         // Controller analog / freecam controls.
         // Discrete toggle combos (freecam, HUD, zoom) are handled by the rebindable binds above and are not duplicated here.
