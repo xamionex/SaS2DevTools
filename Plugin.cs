@@ -15,7 +15,8 @@ public class SaS2DevTools : BasePlugin
     internal static ConfigEntry<bool> WrapDown;
     internal static ConfigEntry<bool> WrapUp;
     internal static ConfigEntry<bool> RememberLastPosition;
-    internal static ConfigEntry<float> MenuScale;
+    internal static ConfigEntry<float> MenuWidth;
+    internal static ConfigEntry<float> MenuHeight;
     private Harmony _harmony;
     private FileSystemWatcher _configWatcher;
     private Timer _debounceTimer;
@@ -41,8 +42,12 @@ public class SaS2DevTools : BasePlugin
             "When on, pressing up on the first option wraps around to the bottom of the menu.");
         RememberLastPosition = Config.Bind("Navigation", "RememberLastPosition", true,
             "When on, reopening the menu restores the last tab and row.");
-        MenuScale = Config.Bind("Appearance", "MenuScale", 1.0f,
-            "Scales the Dev Tools menu. 1.0 = default size.");
+        MenuWidth = Config.Bind("Appearance", "MenuWidth", 1.0f,
+            new ConfigDescription("Width of the Dev Tools menu, from 0.5 to 2. 1 is the default width.",
+                new AcceptableValueRange<float>(LevelDevMenu.MinMenuSize, LevelDevMenu.MaxMenuWidth)));
+        MenuHeight = Config.Bind("Appearance", "MenuHeight", 1.0f,
+            new ConfigDescription("Height of the Dev Tools menu, from 0.5 to 1.2. 1 is the default height.",
+                new AcceptableValueRange<float>(LevelDevMenu.MinMenuSize, LevelDevMenu.MaxMenuHeight)));
 
         Player1 = new PlayerCheats(Config, "Player 1");
         Player2 = new PlayerCheats(Config, "Player 2");
